@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DawnCoreAI - 即將上線</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #0a0a0a;
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
+            text-align: center;
+        }
+        .container { padding: 2rem; max-width: 600px; }
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            color: #f48120;
+            margin-bottom: 0.5rem;
+        }
+        .brand {
+            font-size: 1.1rem;
+            color: #888;
+            margin-bottom: 2rem;
+        }
+        .divider {
+            width: 60px;
+            height: 2px;
+            background: #f48120;
+            margin: 1.5rem auto;
+        }
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 400;
+            margin-bottom: 1rem;
+            letter-spacing: 1px;
+        }
+        .subtitle {
+            font-size: 1rem;
+            color: #666;
+            line-height: 1.6;
+        }
+        .loader {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #333;
+            border-top-color: #f48120;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        footer {
+            position: fixed;
+            bottom: 2rem;
+            left: 0;
+            right: 0;
+            font-size: 0.8rem;
+            color: #444;
+        }
+
+        /* ==================== Dawn 小助手聊天視窗 ==================== */
+        .chat-bubble-btn {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f48120, #d96b0a);
+            border: none;
+            cursor: pointer;
+            font-size: 26px;
+            box-shadow: 0 4px 20px rgba(244, 129, 32, 0.45);
+            z-index: 999;
+            transition: transform 0.25s;
+            animation: pulse-glow 2.5s infinite;
+        }
+        .chat-bubble-btn:hover { transform: scale(1.1); }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 4px 20px rgba(244, 129, 32, 0.45); }
+            50% { box-shadow: 0 4px 30px rgba(244, 129, 32, 0.8); }
+        }
+
+        .chat-window {
+            position: fixed;
+            bottom: 96px;
+            right: 24px;
+            width: 360px;
+            max-width: calc(100vw - 32px);
+            height: 480px;
+            max-height: calc(100vh - 130px);
+            background: #141414;
+            border: 1px solid #2a2a2a;
+            border-radius: 16px;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 998;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+            text-align: left;
+        }
+        .chat-window.open { display: flex; }
+
+        .chat-header {
+            background: linear-gradient(135deg, #1d1d1d, #262626);
+            padding: 14px 16px;
+            border-bottom: 1px solid #2a2a2a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .chat-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f48120, #d96b0a);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+        .chat-header-info { flex: 1; }
+        .chat-header-info .name { font-size: 14px; font-weight: bold; color: #fff; }
+        .chat-header-info .status {
+            font-size: 10.5px; color: #4caf50;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .status-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: #4caf50; display: inline-block;
+        }
+        .chat-close {
+            background: none; border: none; color: #888;
+            font-size: 20px; cursor: pointer; padding: 4px;
+        }
+        .chat-close:hover { color: #fff; }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .chat-messages::-webkit-scrollbar { width: 5px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: #333; border-radius: 5px; }
+
+        .msg {
+            max-width: 82%;
+            padding: 10px 13px;
+            border-radius: 14px;
+            font-size: 13.5px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .msg.bot {
+            background: #1f1f1f;
+            border: 1px solid #2c2c2c;
+            color: #e8e8e8;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+        .msg.user {
+            background: linear-gradient(135deg, #f48120, #e0750f);
+            color: #fff;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .typing {
+            align-self: flex-start;
+            background: #1f1f1f;
+            border: 1px solid #2c2c2c;
+            border-radius: 14px;
+            border-bottom-left-radius: 4px;
+            padding: 12px 16px;
+            display: none;
+        }
+        .typing.show { display: block; }
+        .typing span {
+            display: inline-block;
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: #f48120;
+            margin: 0 2px;
+            animation: typing-bounce 1.2s infinite;
+        }
+        .typing span:nth-child(2) { animation-delay: 0.2s; }
+        .typing span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing-bounce {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-5px); opacity: 1; }
+        }
+
+        .chat-input-bar {
+            display: flex;
+            gap: 8px;
+            padding: 12px;
+            border-top: 1px solid #2a2a2a;
+            background: #181818;
+        }
+        .chat-input-bar input {
+            flex: 1;
+            background: #222;
+            border: 1px solid #333;
+            border-radius: 22px;
+            padding: 10px 16px;
+            color: #fff;
+            font-size: 13.5px;
+            font-family: inherit;
+            outline: none;
+        }
+        .chat-input-bar input:focus { border-color: #f48120; }
+        .chat-input-bar button {
+            background: linear-gradient(135deg, #f48120, #d96b0a);
+            border: none;
+            border-radius: 50%;
+            width: 42px; height: 42px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .chat-input-bar button:hover { filter: brightness(1.15); }
+        .chat-input-bar button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .chat-hint {
+            font-size: 9.5px;
+            color: #555;
+            text-align: center;
+            padding: 0 12px 8px;
+            background: #181818;
+        }
+
+        @media (max-width: 480px) {
+            .chat-window { right: 16px; bottom: 88px; height: 70vh; }
+            .chat-bubble-btn { right: 16px; bottom: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">DawnCoreAI</div>
+        <div class="brand">曙光核心科技 | Dawn Core Technology</div>
+        <div class="divider"></div>
+        <h1>網站建置中</h1>
+        <p class="subtitle">我們正在打造全新的數位體驗<br>Coming Soon</p>
+        <div class="loader"></div>
+    </div>
+    <footer>© 2026 Dawn Core Technology. All rights reserved.</footer>
+
+    <!-- ==================== Dawn 小助手 ==================== -->
+    <button class="chat-bubble-btn" id="chatToggle" aria-label="開啟客服聊天">💬</button>
+
+    <div class="chat-window" id="chatWindow">
+        <div class="chat-header">
+            <div class="chat-avatar">🌅</div>
+            <div class="chat-header-info">
+                <div class="name">Dawn 小助手</div>
+                <div class="status"><span class="status-dot"></span>線上・AI 企業顧問</div>
+            </div>
+            <button class="chat-close" id="chatClose" aria-label="關閉">✕</button>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="msg bot">您好！我是 Dawn 小助手 🌅
+曙光核心科技的 AI 企業顧問。
+
+很高興為您服務！我可以為您介紹：
+・AI 策略諮詢
+・智慧流程自動化
+・客製化 AI 模型訓練
+・企業 AI 教育訓練
+
+請問您想了解什麼呢？</div>
+            <div class="typing" id="typing"><span></span><span></span><span></span></div>
+        </div>
+
+        <div class="chat-input-bar">
+            <input type="text" id="chatInput" placeholder="輸入您的問題…" maxlength="500">
+            <button id="chatSend" aria-label="送出">➤</button>
+        </div>
+        <div class="chat-hint">由 DawnCoreAI 提供・AI 回覆僅供參考，詳細報價請洽專人</div>
+    </div>
+
+    <script>
+        // ==================== Dawn 小助手前端邏輯 ====================
+        const chatToggle = document.getElementById('chatToggle');
+        const chatWindow = document.getElementById('chatWindow');
+        const chatClose = document.getElementById('chatClose');
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const chatSend = document.getElementById('chatSend');
+        const typing = document.getElementById('typing');
+
+        // 對話歷史（傳給後端，讓 AI 記得前文）
+        const history = [];
+
+        chatToggle.addEventListener('click', () => {
+            chatWindow.classList.toggle('open');
+            if (chatWindow.classList.contains('open')) chatInput.focus();
+        });
+        chatClose.addEventListener('click', () => chatWindow.classList.remove('open'));
+
+        chatSend.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        function addBubble(role, text) {
+            const div = document.createElement('div');
+            div.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
+            div.textContent = text;
+            chatMessages.insertBefore(div, typing);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            addBubble('user', text);
+            chatInput.value = '';
+            chatSend.disabled = true;
+            typing.classList.add('show');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: text,
+                        history: history.slice(-6)   // 帶最近 6 則對話脈絡
+                    })
+                });
+
+                const data = await res.json();
+                typing.classList.remove('show');
+
+                if (res.ok && data.reply) {
+                    addBubble('bot', data.reply);
+                    // 記錄歷史（current 訊息與回覆）
+                    history.push({ role: 'user', content: text });
+                    history.push({ role: 'assistant', content: data.reply });
+                } else {
+                    addBubble('bot', '抱歉，目前服務忙線中，請稍後再試，或來信與我們聯繫。🙏');
+                }
+            } catch (err) {
+                typing.classList.remove('show');
+                addBubble('bot', '連線發生問題，請確認網路後再試一次。🙏');
+            }
+
+            chatSend.disabled = false;
+            chatInput.focus();
+        }
+    </script>
+</body>
+</html>
